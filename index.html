@@ -9,10 +9,10 @@
 <div class="sig">Morgana Lorena Dartiballe</div>
 <script>
 const regras=[
-['ROMPE','rompe',[/\bn[ãa]o\s+(sustenta|mant[ée]m|resiste|liga|conecta|depende)\b/i,/\b(rompe|rompeu|quebra|quebrou|colapsa|colapsou|interrompe|interrompeu|desfaz|desfez|separa|separou)\b/i,/\b(perde|perdeu|corta|cortou)\s+(o|a)\s+(v[íi]nculo|liga[çc][ãa]o|continuidade|contato)\b/i]],
-['CESSAÇÃO','cessa',[/\b(morreu|faleceu|óbito)(?![a-zà-ú])/i,/\bn[ãa]o\s+(continua|persiste|permanece)\b/i,/\b(cessa|cessou|deixa de|deixou de|para de|parou de|encerra-se|encerrou-se)\b/i]],
-['SUSTENTA','sustenta',[/\bn[ãa]o\s+(se\s+)?(rompeu|quebrou|colapsou|interrompeu|interrompe)(?![a-zà-ú])/i,/\bn[ãa]o\s+(rompe|quebra|colapsa|se rompe|se quebra)\b/i,/\bsem que\b[^.]*\bse (rompa|quebre)\b/i,/\b(continua|mant[ée]m|sustenta|persiste|resiste|permanece)\b/i,/\b(apesar|mesmo assim)\b/i]],
-['FORMA JUNTA','j',[/\b(porque|ent[ãa]o)\b/i,/[,;]\s*logo\b/i,/\bdepende\s+de\b/i,/\b(liga|conecta)\b/i,/\bjunto\s+(a|com|de)\b/i,/\batrav[ée]s\s+de\b/i,/\bpor\s+meio\s+de\b/i,/\bresulta\s+em\b/i,/\bleva\s+a\b/i]]];
+['ROMPE','rompe',[/\b(n[ãa]o|nada|ningu[ée]m|nenhum\w*|nunca|jamais)\s+(sustenta|sustentam|mant[ée]m|resiste|resistem|liga|ligam|conecta|conectam|depende|dependem)\b/i,/\b(rompe|rompem|rompeu|romperam|rompido|rompida|rompidos|rompidas|quebra|quebram|quebrou|quebraram|quebrado|quebrada|quebrados|quebradas|colapsa|colapsam|colapsou|colapsaram|interrompe|interrompem|interrompeu|interromperam|interrompido|interrompida|desfaz|desfazem|desfez|desfizeram|desfeito|desfeita|separa|separam|separou|separaram|separado|separada|separados|separadas)\b/i,/\b(perde|perdem|perdeu|perderam|corta|cortam|cortou|cortaram)\s+(o|a|os|as)\s+(v[íi]nculos?|liga[çc][õo]es|liga[çc][ãa]o|continuidade|contatos?)\b/i]],
+['CESSAÇÃO','cessa',[/\b(morreu|morreram|faleceu|faleceram|óbito)(?![a-zà-ú])/i,/\b(n[ãa]o|nunca|jamais)\s+(continua|continuam|persiste|persistem|permanece|permanecem)\b/i,/\b(cessa|cessam|cessou|cessaram|cessado|cessada|deixa de|deixam de|deixou de|deixaram de|para de|param de|parou de|pararam de|encerra-se|encerram-se|encerrou-se|encerraram-se|encerrado|encerrada)\b/i]],
+['SUSTENTA','sustenta',[/\b(n[ãa]o|nunca|jamais)\s+(se\s+)?(rompe|rompem|rompeu|romperam|quebra|quebram|quebrou|quebraram|colapsa|colapsam|colapsou|interrompe|interrompem|interrompeu)(?![a-zà-ú])/i,/\b(n[ãa]o|nunca|jamais)\s+(foi|foram|est[áa]|est[ãa]o|ficou|ficaram)\s+(rompido|rompida|rompidos|rompidas|quebrado|quebrada|quebrados|quebradas|interrompido|interrompida|separado|separada)\b/i,/\bsem que\b[^.]*\bse (rompa|rompam|quebre|quebrem)\b/i,/\b(continua|continuam|mant[ée]m|sustenta|sustentam|sustentado|sustentada|persiste|persistem|resiste|resistem|permanece|permanecem|mantido|mantida)\b/i,/\b(apesar|mesmo assim)\b/i]],
+['FORMA JUNTA','j',[/\b(porque|ent[ãa]o)\b/i,/[,;]\s*logo\b/i,/\b(depende|dependem)\s+de\b/i,/\b(liga|ligam|ligado|ligada|ligados|ligadas|conecta|conectam|conectado|conectada|conectados|conectadas)\b/i,/\bjuntos?\s+(a|com|de)\b/i,/\batrav[ée]s\s+de\b/i,/\bpor\s+meio\s+de\b/i,/\b(resulta|resultam)\s+em\b/i,/\b(leva|levam)\s+a\b/i]]];
 let rastro=[];
 function escapar(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function classificar(f){
@@ -22,8 +22,11 @@ function classificar(f){
     for(const p of padroes){
       for(const m of f.matchAll(new RegExp(p.source,'gi'))){
         const antes=f.slice(Math.max(0,m.index-14),m.index);
-        // "não rompe", "não continua", "não liga": a forma positiva negada não dispara a própria categoria.
-        if(!/^n[ãa]o\s/i.test(m[0]) && /\bn[ãa]o\s+(se\s+)?$/i.test(antes)) continue;
+        // "não rompe", "nunca rompe", "nada sustenta", "não foi rompida": a forma
+        // positiva negada não dispara a própria categoria; quem lê a negação é
+        // o padrão negado da categoria oposta.
+        if(!/^(n[ãa]o|nunca|jamais|nada|ningu[ée]m|nenhum)/i.test(m[0]) &&
+           /\b(n[ãa]o|nunca|jamais|nada|ningu[ée]m|nenhum\w*|nem)\s+((se|foi|foram|est[áa]|est[ãa]o|ficou|ficaram)\s+)?$/i.test(antes)) continue;
         if(!evidencias.includes(m[0])) evidencias.push(m[0]);
       }
     }
