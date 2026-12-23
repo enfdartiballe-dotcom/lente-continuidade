@@ -1,0 +1,44 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lente da Continuidade — gramática de continuidade · Morgana Lorena Dartiballe</title>
+<style>body{font-family:Georgia,serif;background:#101418;color:#eee;margin:0;padding:24px}main{max-width:920px;margin:auto}section{background:#171d23;border:1px solid #2b3642;border-radius:16px;padding:20px;margin:18px 0}textarea{width:100%;padding:12px;border-radius:10px;border:1px solid #3a4654;background:#0d1116;color:#eee}button{background:#d8b36a;color:#111;border:0;padding:14px 20px;border-radius:999px;font-weight:700;cursor:pointer;margin-top:14px}select{margin-top:8px;padding:8px;border-radius:8px}.sig{position:fixed;right:16px;bottom:12px;font-style:italic;color:#d8b36a}small{color:#b9c4ce}.j{border-left:4px solid #d8b36a;padding:8px 12px;margin:10px 0}.rompe{border-color:#e06c5a}.sustenta{border-color:#7fc97f}.cessa{border-color:#9aa7b4}.indet{border-color:#c9a7eb}</style></head>
+<body><main><h1>Lente da Continuidade</h1>
+<p><small>Gramática de continuidade de Morgana Lorena Dartiballe. Não é gramática linguística nem etiqueta de domínio: é o método lendo o que forma junta, onde a junta se rompe, onde não se rompe e sustenta, e onde houve cessação.</small></p>
+<section><textarea id="txt" rows="9" placeholder="Cole o texto ou caso. A lente marca as juntas frase a frase."></textarea>
+<button onclick="ler()">Ler as juntas</button> <button onclick="baixar()">Baixar rastro</button></section>
+<section id="out">Aguardando leitura.</section></main>
+<div class="sig">Morgana Lorena Dartiballe</div>
+<script>
+const regras=[
+['ROMPE','rompe',[/\bn[ãa]o\s+(sustenta|mant[ée]m|resiste|liga|conecta|depende)\b/i,/\b(rompe|rompeu|quebra|quebrou|colapsa|colapsou|interrompe|interrompeu|desfaz|desfez|separa|separou)\b/i,/\b(perde|perdeu|corta|cortou)\s+(o|a)\s+(v[íi]nculo|liga[çc][ãa]o|continuidade|contato)\b/i]],
+['CESSAÇÃO','cessa',[/\b(morreu|faleceu|óbito)(?![a-zà-ú])/i,/\bn[ãa]o\s+(continua|persiste|permanece)\b/i,/\b(cessa|cessou|deixa de|deixou de|para de|parou de|encerra-se|encerrou-se)\b/i]],
+['SUSTENTA','sustenta',[/\bn[ãa]o\s+(se\s+)?(rompeu|quebrou|colapsou|interrompeu|interrompe)(?![a-zà-ú])/i,/\bn[ãa]o\s+(rompe|quebra|colapsa|se rompe|se quebra)\b/i,/\bsem que\b[^.]*\bse (rompa|quebre)\b/i,/\b(continua|mant[ée]m|sustenta|persiste|resiste|permanece)\b/i,/\b(apesar|mesmo assim)\b/i]],
+['FORMA JUNTA','j',[/\b(porque|ent[ãa]o)\b/i,/[,;]\s*logo\b/i,/\bdepende\s+de\b/i,/\b(liga|conecta)\b/i,/\bjunto\s+(a|com|de)\b/i,/\batrav[ée]s\s+de\b/i,/\bpor\s+meio\s+de\b/i,/\bresulta\s+em\b/i,/\bleva\s+a\b/i]]];
+let rastro=[];
+function escapar(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function classificar(f){
+  const achados=[];
+  for(const [nome,classe,padroes] of regras){
+    const evidencias=[];
+    for(const p of padroes){
+      for(const m of f.matchAll(new RegExp(p.source,'gi'))){
+        const antes=f.slice(Math.max(0,m.index-14),m.index);
+        // "não rompe", "não continua", "não liga": a forma positiva negada não dispara a própria categoria.
+        if(!/^n[ãa]o\s/i.test(m[0]) && /\bn[ãa]o\s+(se\s+)?$/i.test(antes)) continue;
+        if(!evidencias.includes(m[0])) evidencias.push(m[0]);
+      }
+    }
+    if(evidencias.length) achados.push({junta:nome,classe,evidencias});
+  }
+  return achados.length?achados:[{junta:'INDETERMINADA',classe:'indet',evidencias:['sem marcador: junta a selar por humano']}];
+}
+function selar(i,valor){rastro[i].selo_humano=valor||null;}
+function ler(){let frases=txt.value.split(/(?<=[.!?])\s+|\n+/).map(s=>s.trim()).filter(Boolean);
+if(!frases.length){out.innerHTML='Sem texto, sem leitura. Inconclusivo.';rastro=[];return}
+rastro=frases.map((f,i)=>({ordem:i+1,frase:f,leituras:classificar(f),selo_humano:null}));
+let cont={};rastro.forEach(r=>r.leituras.forEach(l=>cont[l.junta]=(cont[l.junta]||0)+1));
+out.innerHTML='<h2>Mapa das juntas</h2><p><small>'+Object.entries(cont).map(([k,v])=>escapar(k)+': '+v).join(' · ')+'</small></p>'+
+rastro.map((r,i)=>r.leituras.map(l=>`<div class="j ${l.classe}"><b>${r.ordem}. ${escapar(l.junta)}</b> <small>evidência: “${escapar(l.evidencias.join('”, “'))}”</small><br>${escapar(r.frase)}${l.junta==='INDETERMINADA'?`<br><label><small>Selo humano: </small><select onchange="selar(${i},this.value)"><option value="">aguardando selo</option><option>FORMA JUNTA</option><option>SUSTENTA</option><option>ROMPE</option><option>CESSAÇÃO</option></select></label>`:''}</div>`).join('')).join('')+
+'<p><small>Onde rompe, onde sustenta e onde cessa está marcado com evidência. Uma frase pode carregar mais de uma junta. Indeterminada não é chute: sobe para humano selar. A máquina calcula. A pessoa sela.</small></p>'}
+function baixar(){if(!rastro.length){out.innerHTML='Sem leitura, sem rastro. Leia as juntas primeiro.';return}
+let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({autoria:'Morgana Lorena Dartiballe',gramatica:'continuidade',versao:'gramática de continuidade v2',gerado_em:new Date().toISOString(),rastro},null,2)],{type:'application/json'}));a.download='rastro-juntas.json';a.click()}
+</script></body></html>
